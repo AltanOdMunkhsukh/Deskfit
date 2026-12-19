@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../theme.dart';
 import 'ring.dart';
+import '../l10n/strings.dart';
+import '../providers/locale_provider.dart';
 
 /// Hero result: the recommended desk height on an orange ruler.
 class HeightRuler extends StatelessWidget {
@@ -12,6 +15,7 @@ class HeightRuler extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    context.watch<LocaleProvider>();
     return Container(
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
@@ -24,8 +28,9 @@ class HeightRuler extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('Таны ширээний зөвлөмжит өндөр',
-                style: TextStyle(fontSize: 13, color: Colors.white70)),
+            Text(S.t('ruler_title'),
+                style:
+                    const TextStyle(fontSize: 13, color: Colors.white70)),
             const SizedBox(height: 2),
             Row(
               crossAxisAlignment: CrossAxisAlignment.baseline,
@@ -39,8 +44,8 @@ class HeightRuler extends StatelessWidget {
                         height: 1.05,
                         letterSpacing: -2)),
                 const SizedBox(width: 8),
-                const Text('см',
-                    style: TextStyle(
+                Text(S.t('cm'),
+                    style: const TextStyle(
                         fontSize: 22,
                         fontWeight: FontWeight.w800,
                         color: Ds.ruler)),

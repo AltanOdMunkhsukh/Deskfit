@@ -10,6 +10,12 @@ import 'cart_screen.dart';
 import 'catalog_screen.dart';
 import 'orders_screen.dart';
 import 'recommend_screen.dart';
+import 'admin/admin_home_screen.dart';
+import 'profile_screen.dart';
+import '../l10n/strings.dart';
+import '../providers/locale_provider.dart';
+import '../widgets/lang_toggle.dart';
+import 'customizer_screen.dart';
 
 const _glass = Color(0x2EFFFFFF);
 const _glassLine = Color(0x33FFFFFF);
@@ -22,6 +28,7 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    context.watch<LocaleProvider>();
     final profile = context.watch<ProfileProvider>().profile;
     final cart = context.watch<CartProvider>();
     final name = profile?.name ?? '';
@@ -42,8 +49,16 @@ class HomeScreen extends StatelessWidget {
                         fontWeight: FontWeight.w900,
                         letterSpacing: -0.5)),
                 const Spacer(),
+                const LangToggle(),
+                const SizedBox(width: 4),
                 IconButton(
-                  tooltip: 'Сагс',
+                  tooltip: S.t('profile_title'),
+                  color: Colors.white,
+                  icon: const Icon(Icons.account_circle_outlined),
+                  onPressed: () => _open(context, const ProfileScreen()),
+                ),
+                IconButton(
+                  tooltip: S.t('cart'),
                   color: Colors.white,
                   icon: Badge(
                     label: Text('${cart.items.length}'),
@@ -53,7 +68,7 @@ class HomeScreen extends StatelessWidget {
                   onPressed: () => _open(context, const CartScreen()),
                 ),
                 IconButton(
-                  tooltip: 'Гарах',
+                  tooltip: S.t('logout'),
                   color: Colors.white,
                   icon: const Icon(Icons.logout),
                   onPressed: () {
@@ -63,14 +78,15 @@ class HomeScreen extends StatelessWidget {
                 ),
               ]),
               const SizedBox(height: 36),
-              const Padding(
-                padding: EdgeInsets.only(left: 4),
-                child: Text('Сайн уу,',
-                    style: TextStyle(color: Colors.white70, fontSize: 18)),
+              Padding(
+                padding: const EdgeInsets.only(left: 4),
+                child: Text(S.t('hello'),
+                    style:
+                        const TextStyle(color: Colors.white70, fontSize: 18)),
               ),
               Padding(
                 padding: const EdgeInsets.only(left: 4, right: 60),
-                child: Text(name.isEmpty ? 'найз минь' : name,
+                child: Text(name.isEmpty ? S.t('friend') : name,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
@@ -81,10 +97,11 @@ class HomeScreen extends StatelessWidget {
                         letterSpacing: -1.5)),
               ),
               const SizedBox(height: 10),
-              const Padding(
-                padding: EdgeInsets.only(left: 4),
-                child: Text('Өндөр, зайдаа тохирсон ширээгээ олъё.',
-                    style: TextStyle(color: Colors.white70, fontSize: 15)),
+              Padding(
+                padding: const EdgeInsets.only(left: 4),
+                child: Text(S.t('home_sub'),
+                    style:
+                        const TextStyle(color: Colors.white70, fontSize: 15)),
               ),
               const SizedBox(height: 56),
               Material(
@@ -100,7 +117,7 @@ class HomeScreen extends StatelessWidget {
                         child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text('Надад тохирох ширээ олох',
+                              Text(S.t('find_my_desk'),
                                   style: TextStyle(
                                       color: Ds.ink,
                                       fontSize: 23,
@@ -108,7 +125,7 @@ class HomeScreen extends StatelessWidget {
                                       fontWeight: FontWeight.w900,
                                       letterSpacing: -0.5)),
                               const SizedBox(height: 6),
-                              const Text('Өндөр, зайгаа оруулаад санал аваарай',
+                              Text(S.t('find_my_desk_sub'),
                                   style: TextStyle(
                                       color: Ds.ink,
                                       fontSize: 13,
@@ -120,15 +137,15 @@ class HomeScreen extends StatelessWidget {
                                 decoration: BoxDecoration(
                                     color: Ds.ink,
                                     borderRadius: BorderRadius.circular(30)),
-                                child: const Row(
+                                child: Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      Text('Эхлэх',
-                                          style: TextStyle(
+                                      Text(S.t('start'),
+                                          style: const TextStyle(
                                               color: Colors.white,
                                               fontWeight: FontWeight.w800)),
-                                      SizedBox(width: 8),
-                                      Icon(Icons.arrow_forward,
+                                      const SizedBox(width: 8),
+                                      const Icon(Icons.arrow_forward,
                                           color: Colors.white, size: 16),
                                     ]),
                               ),
@@ -151,19 +168,26 @@ class HomeScreen extends StatelessWidget {
                 Expanded(
                     child: _Tile(
                   icon: Icons.grid_view_rounded,
-                  label: 'Каталог',
-                  sub: 'Бүх ширээ',
+                  label: S.t('catalog'),
+                  sub: S.t('all_desks'),
                   onTap: () => _open(context, const CatalogScreen()),
                 )),
                 const SizedBox(width: 12),
                 Expanded(
                     child: _Tile(
                   icon: Icons.receipt_long_rounded,
-                  label: 'Захиалгууд',
-                  sub: 'Миний түүх',
+                  label: S.t('orders_tile'),
+                  sub: S.t('my_history'),
                   onTap: () => _open(context, const OrdersScreen()),
                 )),
               ]),
+              const SizedBox(height: 12),
+              _Tile(
+                icon: Icons.tune_rounded,
+                label: S.t('cz_tile'),
+                sub: S.t('cz_tile_sub'),
+                onTap: () => _open(context, const CustomizerScreen()),
+              ),
               const SizedBox(height: 12),
               Material(
                 color: _glass,
@@ -187,8 +211,9 @@ class HomeScreen extends StatelessWidget {
                       Expanded(
                         child: Text(
                             cart.items.isEmpty
-                                ? 'Сагс хоосон байна'
-                                : 'Сагсанд ${cart.items.length} бүтээгдэхүүн',
+                                ? S.t('cart_empty_short')
+                                : S.t('cart_n_items',
+                                    {'n': cart.items.length}),
                             style: const TextStyle(
                                 fontSize: 15,
                                 fontWeight: FontWeight.w700,
@@ -204,13 +229,33 @@ class HomeScreen extends StatelessWidget {
                   ),
                 ),
               ),
-              // TODO: customizer, admin panel.
-              if (profile?.isAdmin ?? false)
-                const Padding(
-                  padding: EdgeInsets.only(top: 16),
-                  child: Text('Админ горим (админ дэлгэцүүдийг энд нэмнэ)',
-                      style: TextStyle(color: Colors.white70)),
+              if (profile?.isAdmin ?? false) ...[
+                const SizedBox(height: 16),
+                Material(
+                  color: _glass,
+                  clipBehavior: Clip.antiAlias,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(20),
+                    side: const BorderSide(color: _glassLine),
+                  ),
+                  child: InkWell(
+                    onTap: () => _open(context, const AdminHomeScreen()),
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Row(children: [
+                        const Icon(Icons.admin_panel_settings_outlined, color: Ds.ruler, size: 28),
+                        SizedBox(width: 12),
+                        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text(S.t('adm_title'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 16)),
+                          SizedBox(height: 3),
+                          Text(S.t('adm_home_tile_sub'), style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                        ])),
+                        Icon(Icons.chevron_right, color: Colors.white),
+                      ]),
+                    ),
+                  ),
                 ),
+              ],
             ],
           ),
         ),

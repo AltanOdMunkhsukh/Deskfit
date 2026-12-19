@@ -15,8 +15,18 @@ class ProductService {
       .snapshots()
       .map((s) => s.docs.map(Product.fromDoc).toList());
 
-  Future<Pricing> getPricing() async =>
-      Pricing.fromDoc(await _db.collection('customOptions').doc('pricing').get());
+  /// Falls back to placeholder rules when the pricing document is missing.
+  Future<Pricing> getPricing() async {
+    final doc = await _db.collection('customOptions').doc('pricing').get();
+    if (!doc.exists) return Pricing.defaults;
+    final p = Pricing.fromDoc(doc);
+    return p.materialPrices.isEmpty ? Pricing.defaults : p;
+  }
+
+  Future<void> savePricing(Pricing pricing) => _db
+      .collection('customOptions')
+      .doc('pricing')
+      .set(pricing.toMap());
 
   // Admin only (enforced by firestore.rules).
   Future<void> add(Product p) => _db.collection('products').add(p.toMap());

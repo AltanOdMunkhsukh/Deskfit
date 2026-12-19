@@ -22,9 +22,26 @@ class AuthService {
 
   Future<void> logout() => _auth.signOut();
 
+  Future<void> resetPassword(String email) =>
+      _auth.sendPasswordResetEmail(email: email.trim());
+
+  /// Loads the user's profile. An account without a profile document (for
+  /// example one created in the Firebase console) gets a basic one created,
+  /// so the app never waits for a profile that does not exist.
   Future<UserProfile?> fetchProfile(String uid) async {
-    final doc = await _db.collection('users').doc(uid).get();
-    return doc.exists ? UserProfile.fromDoc(doc) : null;
+    final ref = _db.collection('users').doc(uid);
+    final doc = await ref.get();
+    if (doc.exists) return UserProfile.fromDoc(doc);
+    final u = _auth.currentUser;
+    if (u == null || u.uid != uid) return null;
+    final email = u.email ?? '';
+    final shown = u.displayName?.trim() ?? '';
+    final name = shown.isNotEmpty
+        ? shown
+        : (email.contains('@') ? email.split('@').first : 'User');
+    final profile = UserProfile(uid: uid, name: name, email: email);
+    await ref.set(profile.toMap());
+    return profile;
   }
 
   Future<void> saveFitData(
@@ -33,6 +50,27 @@ class AuthService {
       'heightCm': height,
       'wallWidthCm': wallW,
       'wallDepthCm': wallD,
+    });
+  }
+
+  Future<void> saveProfile(
+    String uid, {
+    required String name,
+    required String location,
+    required double? locationLat,
+    required double? locationLng,
+    required double? heightCm,
+    required double? wallWidthCm,
+    required double? wallDepthCm,
+  }) {
+    return _db.collection('users').doc(uid).update({
+      'name': name.trim(),
+      'location': location.trim(),
+      'locationLat': locationLat,
+      'locationLng': locationLng,
+      'heightCm': heightCm,
+      'wallWidthCm': wallWidthCm,
+      'wallDepthCm': wallDepthCm,
     });
   }
 }
