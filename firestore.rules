@@ -26,10 +26,22 @@ service cloud.firestore {
     }
 
     match /orders/{id} {
-      allow create: if request.auth != null && request.resource.data.userId == request.auth.uid;
+      // A customer can only place a NEW order for themselves; status and
+      // stock bookkeeping fields are controlled by admins only.
+      allow create: if request.auth != null
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.status == 'new'
+        && !request.resource.data.keys().hasAny(['stockDeducted']);
       allow read: if request.auth != null &&
         (resource.data.userId == request.auth.uid || isAdmin());
       allow update: if isAdmin();
+      // A customer may cancel their OWN order, but only while it is still
+      // "new" (no stock deducted yet), and may change nothing else.
+      allow update: if request.auth != null
+        && resource.data.userId == request.auth.uid
+        && resource.data.status == 'new'
+        && request.resource.data.status == 'cancelled'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']);
     }
   }
 }
