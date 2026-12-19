@@ -1,12 +1,215 @@
-# DeskFit starter
+# DeskFit — Ухаалаг ширээ сонгох, захиалах систем
 
-1. `flutter create .` inside this folder (adds android/ and ios/ folders; keeps lib/ and pubspec.yaml).
-2. Create a Firebase project, enable Email/Password auth and Firestore.
-3. `dart pub global activate flutterfire_cli` then `flutterfire configure` (generates lib/firebase_options.dart).
-4. Paste firestore.rules into the Firestore Rules tab and publish.
-5. Add sample docs: a few documents in `products`, and `customOptions/pricing`.
-   Make yourself admin by editing your own `users/{uid}` doc role to `admin` in the Firebase console.
-6. `flutter pub get && flutter test && flutter run`
+**DeskFit** нь хэрэглэгчийн биеийн өндөр болон ширээ байрлуулах орчны хэмжээнд тохирсон ширээ сонгоход туслах, бүтээгдэхүүн үзэх, сагсанд нэмэх, захиалга үүсгэх боломжтой гар утасны аппликейшн юм.
 
-Still to build: catalog + filters, product detail, customizer (use utils/price_calculator.dart),
-checkout + order service, order history, admin screens.
+Систем нь мөн администраторын хэсэгтэй бөгөөд бүтээгдэхүүн, захиалга болон захиалгат ширээний үнийн тохиргоог удирдах боломжтой.
+
+## Гол боломжууд
+
+### Хэрэглэгчийн боломжууд
+
+- **Хэрэглэгчийн бүртгэл:** Шинээр бүртгүүлэх болон системд нэвтрэх.
+- **Ширээний зөвлөмж:** Хэрэглэгчийн өндөр, байрлуулах орчны өргөн болон гүнд үндэслэн тохирох ширээ санал болгох.
+- **Бүтээгдэхүүний каталог:** Бүх ширээг харах, нэрээр хайх, материалаар шүүх, үнээр эрэмбэлэх.
+- **Бүтээгдэхүүний дэлгэрэнгүй:** Ширээний зураг, үнэ, хэмжээ, материал болон бусад мэдээллийг харах.
+- **Сагс:** Бүтээгдэхүүн нэмэх, тоо ширхэгийг өөрчлөх, сагснаас хасах.
+- **Захиалга:** Сагсан дахь бүтээгдэхүүнээр захиалга үүсгэх.
+- **Захиалгын түүх:** Өөрийн захиалгууд болон тэдгээрийн төлөвийг харах.
+- **Хэлний тохиргоо:** Монгол болон Англи хэлний хооронд шилжих.
+
+### Администраторын боломжууд
+
+- **Бүтээгдэхүүн удирдах:** Шинэ бүтээгдэхүүн нэмэх, мэдээлэл засах, устгах.
+- **Захиалга удирдах:** Бүх хэрэглэгчийн захиалгыг харах, захиалгын төлөв өөрчлөх.
+- **Үнийн тохиргоо:** Ширээний хэмжээ болон материалтай холбоотой үнийн мэдээллийг өөрчлөх.
+- **Барааны үлдэгдэл:** Бүтээгдэхүүний үлдэгдлийг харах.
+- **Нөөцийн хяналт:** Захиалгыг баталгаажуулах үед холбогдох бэлэн бүтээгдэхүүний үлдэгдлийг автоматаар шинэчлэх.
+
+## Ашигласан технологи
+
+| Технологи | Зориулалт |
+|---|---|
+| Flutter | Гар утасны аппликейшн хөгжүүлэлт |
+| Dart | Програмчлалын хэл |
+| Firebase Authentication | Хэрэглэгчийн бүртгэл, нэвтрэлт |
+| Cloud Firestore | Өгөгдөл хадгалах, удирдах |
+| Provider | Төлөвийн удирдлага |
+| Material Design | Хэрэглэгчийн интерфейс |
+
+## Төслийн бүтэц
+
+```text
+lib/
+├── l10n/
+│   └── strings.dart
+├── models/
+│   ├── product.dart
+│   └── user_profile.dart
+├── providers/
+│   ├── cart_provider.dart
+│   ├── locale_provider.dart
+│   └── profile_provider.dart
+├── screens/
+│   ├── admin/
+│   │   ├── admin_home_screen.dart
+│   │   ├── admin_products_screen.dart
+│   │   ├── admin_orders_screen.dart
+│   │   └── admin_pricing_screen.dart
+│   ├── catalog_screen.dart
+│   ├── cart_screen.dart
+│   ├── product_detail_screen.dart
+│   ├── orders_screen.dart
+│   ├── recommend_screen.dart
+│   └── profile_screen.dart
+├── services/
+│   ├── auth_service.dart
+│   ├── product_service.dart
+│   └── order_service.dart
+├── widgets/
+│   ├── backdrop.dart
+│   ├── product_card.dart
+│   └── ...
+├── theme.dart
+└── main.dart
+```
+
+## Firebase өгөгдлийн бүтэц
+
+Төсөл нь Cloud Firestore ашиглан дараах үндсэн өгөгдлүүдийг хадгална.
+
+### `users` цуглуулга
+
+Хэрэглэгчийн мэдээлэл:
+
+| Талбар | Тайлбар |
+|---|---|
+| `name` | Хэрэглэгчийн нэр |
+| `email` | Имэйл хаяг |
+| `role` | Хэрэглэгчийн эрх (`customer` эсвэл `admin`) |
+| `heightCm` | Хэрэглэгчийн өндөр |
+| `wallWidthCm` | Ширээ байрлуулах орчны өргөн |
+| `wallDepthCm` | Ширээ байрлуулах орчны гүн |
+
+### `products` цуглуулга
+
+Бүтээгдэхүүний мэдээлэл:
+
+| Талбар | Тайлбар |
+|---|---|
+| `name` | Бүтээгдэхүүний нэр |
+| `description` | Бүтээгдэхүүний тайлбар |
+| `widthCm` | Өргөн |
+| `depthCm` | Гүн |
+| `minHeightCm` | Хамгийн бага өндөр |
+| `maxHeightCm` | Хамгийн их өндөр |
+| `material` | Материал |
+| `basePrice` | Үндсэн үнэ |
+| `imageUrls` | Бүтээгдэхүүний зургийн URL-ууд |
+| `stock` | Барааны үлдэгдэл |
+
+### `orders` цуглуулга
+
+Захиалгын мэдээлэл:
+
+- `userId` — захиалга үүсгэсэн хэрэглэгчийн ID
+- `items` — захиалсан бүтээгдэхүүнүүд
+- `total` — захиалгын нийт үнэ
+- `status` — захиалгын төлөв
+- `createdAt` — захиалга үүсгэсэн огноо
+
+Захиалгын төлөвүүд:
+
+| Төлөв | Утга |
+|---|---|
+| `new` | Шинэ |
+| `confirmed` | Баталгаажсан |
+| `shipped` | Хүргэлтэд гарсан |
+| `delivered` | Хүргэгдсэн |
+| `cancelled` | Цуцлагдсан |
+
+### `customOptions/pricing` баримт
+
+Захиалгат ширээний үнийг тооцоолоход ашиглах хэмжээ, материал болон нэмэлт үнийн тохиргоог хадгална.
+
+## Суулгах заавар
+
+### 1. Шаардлагатай програмууд
+
+Дараах хэрэгслүүдийг суулгасан байх шаардлагатай:
+
+- [Flutter SDK](https://docs.flutter.dev/get-started/install)
+- [Dart SDK](https://dart.dev/get-dart)
+- [Android Studio](https://developer.android.com/studio) эсвэл Flutter дэмждэг IDE
+- [Git](https://git-scm.com/)
+- Firebase төсөл
+
+### 2. Репозиторыг татах
+
+```bash
+git clone <repository-url>
+cd <project-folder>
+```
+
+`<repository-url>` хэсэгт GitHub репозиторийн URL-ийг оруулна.
+
+### 3. Хамааралтай сангуудыг суулгах
+
+```bash
+flutter pub get
+```
+
+### 4. Firebase тохируулах
+
+1. [Firebase Console](https://console.firebase.google.com/) руу орж Firebase төсөл үүсгэнэ.
+2. Firebase төсөлдөө Android аппликейшн нэмнэ.
+3. Аппликейшний package name-ийг Flutter төслийн Android тохиргоотой тааруулна.
+4. Firebase Authentication хэсгээс Email/Password нэвтрэлтийг идэвхжүүлнэ.
+5. Cloud Firestore өгөгдлийн сан үүсгэнэ.
+6. FlutterFire CLI ашиглан Firebase тохиргоог холбоно.
+
+```bash
+dart pub global activate flutterfire_cli
+flutterfire configure
+```
+
+Тохиргоо амжилттай хийгдсэний дараа үүссэн Firebase тохиргооны файлууд болон Android тохиргоог төслийн бүтцэд зөв байрлуулсан эсэхийг шалгана.
+
+**Анхаарах зүйл:** Firebase Security Rules-ийг зөв тохируулах шаардлагатай. Хэрэглэгч өөрийн мэдээлэл болон захиалгыг харах, администратор удирдлагын үйлдэл хийх эрхтэй байх ёстой. Администраторын эрхийг зөвхөн итгэмжлэгдсэн байдлаар олгоно.
+
+### 5. Аппликейшнийг ажиллуулах
+
+Холбогдсон төхөөрөмж эсвэл Android Emulator дээр:
+
+```bash
+flutter devices
+flutter run
+```
+
+## Администраторын эрх тохируулах
+
+Администраторын эрхтэй хэрэглэгчийн Firestore дахь `users` баримтад дараах талбарыг тохируулна:
+
+```json
+{
+  "role": "admin"
+}
+```
+
+Энэ талбар нь хэрэглэгчийн эрхийг тодорхойлоход ашиглагдана. Энгийн хэрэглэгчийн эрх нь `customer` байна.
+
+**Санамж:** `role` талбарыг хэрэглэгч өөрөө өөрчлөх боломжгүй байх ёстой. Администраторын эрхийг Firebase Console эсвэл хамгаалагдсан сервер талын үйлдлээр олгоно.
+
+## Хөгжүүлэлтийн тэмдэглэл
+
+- Өгөгдлийн сангаас ирэх бүтээгдэхүүн, захиалгын мэдээллийг дэлгэц дээр харуулахдаа ачаалж буй, хоосон болон алдааны төлөвүүдийг харгалзан үзнэ.
+- Барааны үлдэгдлийг сөрөг утгатай болгохгүй байхаар захиалга баталгаажуулах үйлдлийг Firestore transaction ашиглан гүйцэтгэнэ.
+- Бэлэн бүтээгдэхүүн болон захиалгат бүтээгдэхүүний мэдээллийг ялгаж боловсруулна.
+- Хэрэглэгчийн интерфейсийн текстийг Монгол болон Англи хэлээр дэмжинэ.
+
+## Лиценз
+
+Энэхүү төсөл нь сургалтын болон их сургуулийн төслийн хүрээнд хөгжүүлэгдэж байгаа болно.
+
+---
+
+**DeskFit — Танд тохирсон ширээ, таны орон зайд.**
