@@ -153,7 +153,7 @@ class _ScenePainter extends CustomPainter {
         final top = h * 0.56;
         final th = h * 0.03;
         final legW = w * 0.045;
-        final dark = Paint()..color = const Color(0xE607287F);
+        final dark = Paint()..color = Colors.white.withAlpha(28);
         canvas.drawRect(
             Rect.fromLTWH(left + dw * 0.07, top + th, legW, floor - top - th),
             dark);
@@ -164,13 +164,13 @@ class _ScenePainter extends CustomPainter {
         canvas.drawRRect(
           RRect.fromRectAndRadius(
               Rect.fromLTWH(left, top, dw, th), const Radius.circular(4)),
-          Paint()..color = Colors.white,
+          Paint()..color = Colors.white.withAlpha(45),
         );
         canvas.drawLine(
           Offset(w * 0.06, floor),
           Offset(w * 0.94, floor),
           Paint()
-            ..color = Colors.white.withAlpha(120)
+            ..color = Colors.white.withAlpha(50)
             ..strokeWidth = 2,
         );
         _ring(canvas, Offset(w * 0.78, h * 0.26), w * 0.17, w * 0.025,
