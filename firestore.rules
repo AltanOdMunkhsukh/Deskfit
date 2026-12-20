@@ -20,6 +20,15 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    // Product photos stored as bytes (free-plan alternative to Storage).
+    match /productImages/{id} {
+      allow read: if true;
+      allow create: if isAdmin()
+        && request.resource.data.data is bytes
+        && request.resource.data.data.size() < 1000000;
+      allow delete: if isAdmin();
+    }
+
     match /customOptions/{id} {
       allow read: if true;
       allow write: if isAdmin();

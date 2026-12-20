@@ -8,6 +8,7 @@ import '../providers/locale_provider.dart';
 import '../theme.dart';
 import '../widgets/backdrop.dart';
 import '../widgets/desk_sketch.dart';
+import '../widgets/product_image.dart';
 
 class ProductDetailScreen extends StatelessWidget {
   final Product product;
@@ -174,10 +175,10 @@ class _ProductGallery extends StatelessWidget {
           ? fallback
           : PageView.builder(
               itemCount: imageUrls.length,
-              itemBuilder: (context, index) => Image.network(
+              itemBuilder: (context, index) => ProductImage(
                 imageUrls[index],
                 fit: BoxFit.contain,
-                errorBuilder: (_, __, ___) => fallback,
+                fallback: fallback,
               ),
             ),
     );

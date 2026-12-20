@@ -6,6 +6,7 @@ import '../models/product.dart';
 import '../providers/locale_provider.dart';
 import '../theme.dart';
 import 'desk_sketch.dart';
+import 'product_image.dart';
 
 class ProductCard extends StatelessWidget {
   final Product product;
@@ -180,12 +181,11 @@ class _Thumb extends StatelessWidget {
       borderRadius: BorderRadius.circular(14),
       child: url.isEmpty
           ? sketch
-          : Image.network(
+          : ProductImage(
               url,
               width: 92,
               height: 92,
-              fit: BoxFit.cover,
-              errorBuilder: (_, __, ___) => sketch,
+              fallback: sketch,
             ),
     );
   }

@@ -4,8 +4,9 @@ import 'package:provider/provider.dart';
 import '../../models/product.dart';
 import '../../providers/profile_provider.dart';
 import '../../services/product_service.dart';
-import '../../services/storage_service.dart';
+import '../../services/image_store.dart';
 import '../../widgets/admin_search_field.dart';
+import '../../widgets/product_image.dart';
 import '../../theme.dart';
 import '../../widgets/backdrop.dart';
 import '../../l10n/strings.dart';
@@ -83,7 +84,8 @@ class _AdminProductsScreenState extends State<AdminProductsScreen> {
             Row(children: [
               Expanded(child: AdminSearchField(hint: S.t('adm_search_products'), onChanged: (q) => setState(() => _query = q))),
               const SizedBox(width: 12),
-              FilledButton.icon(onPressed: () => _form(context), icon: const Icon(Icons.add), label: Text(S.t('adm_add'))),
+              // The app theme makes filled buttons full-width; give this one a normal width so it fits beside the search box.
+              FilledButton.icon(style: FilledButton.styleFrom(minimumSize: const Size(0, 54)), onPressed: () => _form(context), icon: const Icon(Icons.add), label: Text(S.t('adm_add'))),
             ]),
             const SizedBox(height: 12),
             if (_query.isNotEmpty) Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(shown.isEmpty ? S.t('adm_no_results') : S.t('adm_results', {'shown': shown.length, 'total': products.length}), style: const TextStyle(color: Ds.muted))),
@@ -124,43 +126,54 @@ class _ProductFormDialogState extends State<_ProductFormDialog> {
       'maxHeight': TextEditingController(text: p?.maxHeightCm.toString() ?? ''),
       'material': TextEditingController(text: p?.material ?? ''),
       'price': TextEditingController(text: p?.basePrice.toString() ?? ''),
-      'images': TextEditingController(text: p?.imageUrls.join('\n') ?? ''),
+      'images': TextEditingController(text: p?.imageUrls.where((u) => !ImageStore.isStored(u)).join('\n') ?? ''),
       'stock': TextEditingController(text: p?.stock.toString() ?? '0'),
     };
+    _stored = [...?p?.imageUrls.where(ImageStore.isStored)];
     _c['images']!.addListener(_onImagesChanged);
   }
 
   bool _uploading = false;
+  /// Photos uploaded into Firestore (`fsimg:` refs); pasted URLs stay in the text field.
+  late List<String> _stored;
 
   void _onImagesChanged() => setState(() {});
 
-  List<String> get _imageUrls => _c['images']!.text.split('\n').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
+  List<String> get _imageUrls => [..._stored, ..._pastedUrls];
 
-  void _setImageUrls(List<String> urls) => _c['images']!.text = urls.join('\n');
+  List<String> get _pastedUrls => _c['images']!.text.split('\n').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
+
+  void _removeImage(String ref) {
+    if (ImageStore.isStored(ref)) {
+      setState(() => _stored.remove(ref));
+    } else {
+      _c['images']!.text = (_pastedUrls..remove(ref)).join('\n');
+    }
+  }
 
   void _toast(String message) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
 
   Future<void> _pickAndUpload() async {
     final List<XFile> files;
     try {
-      files = await ImagePicker().pickMultiImage(maxWidth: 2000, imageQuality: 85);
+      files = await ImagePicker().pickMultiImage(maxWidth: 1200, maxHeight: 1200, imageQuality: 70);
     } catch (e) {
       _toast(S.t('adm_upload_failed', {'e': e}));
       return;
     }
     if (files.isEmpty || !mounted) return;
     setState(() => _uploading = true);
-    final storage = StorageService();
+    final store = ImageStore();
     for (final file in files) {
       try {
         final bytes = await file.readAsBytes();
-        if (bytes.length > StorageService.maxImageBytes) {
+        if (bytes.length > ImageStore.maxBytes) {
           if (mounted) _toast(S.t('adm_upload_too_big', {'name': file.name}));
           continue;
         }
-        final url = await storage.uploadProductImage(bytes, file.name, contentType: file.mimeType);
+        final ref = await store.save(bytes, contentType: file.mimeType);
         if (!mounted) return;
-        _setImageUrls([..._imageUrls, url]);
+        setState(() => _stored.add(ref));
       } catch (e) {
         if (mounted) _toast(S.t('adm_upload_failed', {'e': e}));
       }
@@ -183,8 +196,8 @@ class _ProductFormDialogState extends State<_ProductFormDialog> {
               itemBuilder: (context, i) => Stack(children: [
                 ClipRRect(
                   borderRadius: BorderRadius.circular(10),
-                  child: Image.network(urls[i], width: 84, height: 84, fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => Container(width: 84, height: 84, color: Ds.muted.withValues(alpha: 0.15), child: const Icon(Icons.broken_image_outlined, color: Ds.muted))),
+                  child: ProductImage(urls[i], width: 84, height: 84,
+                      fallback: Container(width: 84, height: 84, color: Ds.muted.withValues(alpha: 0.15), child: const Icon(Icons.broken_image_outlined, color: Ds.muted))),
                 ),
                 Positioned(
                   top: 2,
@@ -194,7 +207,7 @@ class _ProductFormDialogState extends State<_ProductFormDialog> {
                     shape: const CircleBorder(),
                     child: InkWell(
                       customBorder: const CircleBorder(),
-                      onTap: _uploading ? null : () => _setImageUrls([...urls]..removeAt(i)),
+                      onTap: _uploading ? null : () => _removeImage(urls[i]),
                       child: Padding(padding: const EdgeInsets.all(3), child: Tooltip(message: S.t('remove'), child: const Icon(Icons.close, size: 16, color: Colors.white))),
                     ),
                   ),

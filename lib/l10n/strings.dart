@@ -359,7 +359,7 @@ class S {
     'adm_upload_photos': {'mn': 'Зураг оруулах', 'en': 'Upload photos'},
     'adm_uploading': {'mn': 'Зураг оруулж байна…', 'en': 'Uploading photos…'},
     'adm_upload_failed': {'mn': 'Зураг оруулж чадсангүй: {e}', 'en': 'Could not upload photo: {e}'},
-    'adm_upload_too_big': {'mn': '{name} 5 MB-аас том байна', 'en': '{name} is larger than 5 MB'},
+    'adm_upload_too_big': {'mn': '{name} хэт том байна, жижиг зураг сонгоно уу', 'en': '{name} is too large, please pick a smaller photo'},
     'adm_photos_hint': {'mn': 'Зураг оруулах эсвэл доор URL буулгана уу', 'en': 'Upload photos or paste image URLs below'},
     'adm_required': {'mn': 'Заавал бөглөнө үү.', 'en': 'Required.'},
     'adm_enter_value': {'mn': 'Утга оруулна уу.', 'en': 'Enter a value.'},
