@@ -1,4 +1,4 @@
-package com.example.deskfit
+package com.deskfit.app
 
 import io.flutter.embedding.android.FlutterActivity
 
