@@ -7,6 +7,7 @@ import '../../theme.dart';
 import '../../widgets/backdrop.dart';
 import '../../l10n/strings.dart';
 import '../../providers/locale_provider.dart';
+import '../../widgets/admin_search_field.dart';
 
 class AdminPricingScreen extends StatefulWidget {
   const AdminPricingScreen({super.key});
@@ -25,6 +26,7 @@ class _AdminPricingScreenState extends State<AdminPricingScreen> {
   bool _loaded = false;
   bool _saving = false;
   String? _loadError;
+  String _query = '';
 
   @override
   void initState() { super.initState(); _load(); }
@@ -88,7 +90,7 @@ class _AdminPricingScreenState extends State<AdminPricingScreen> {
     return DeskScaffold(appBar: AppBar(title: Text(S.t('adm_pricing'))), body: !_loaded ? const Center(child: CircularProgressIndicator()) : _loadError != null ? Center(child: Padding(padding: const EdgeInsets.all(20), child: Text(S.t('adm_pricing_load_error', {'e': _loadError ?? ''}), style: const TextStyle(color: Ds.error)))) : Form(key: _formKey, child: ListView(padding: const EdgeInsets.all(16), children: [
       Container(padding: const EdgeInsets.all(16), decoration: deskPanel(), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(S.t('adm_price_rules'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: Ds.ink)), const SizedBox(height: 12), _numberField(_baseWidth, S.t('adm_base_w')), _numberField(_baseDepth, S.t('adm_base_d')), _numberField(_perWidth, S.t('adm_per_w')), _numberField(_perDepth, S.t('adm_per_d')), _numberField(_color, S.t('adm_color')) ])),
       const SizedBox(height: 14),
-      Container(padding: const EdgeInsets.all(16), decoration: deskPanel(), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Row(children: [Expanded(child: Text(S.t('adm_materials'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: Ds.ink))), IconButton(onPressed: _addMaterial, icon: const Icon(Icons.add_circle_outline))]), const SizedBox(height: 8), if (_materials.isEmpty) Text(S.t('adm_no_materials'), style: const TextStyle(color: Ds.muted)), ..._materials.entries.map((e) => Padding(padding: const EdgeInsets.only(bottom: 8), child: Row(children: [Expanded(flex: 3, child: Text(e.key, style: const TextStyle(fontWeight: FontWeight.w700))), Expanded(flex: 3, child: TextFormField(controller: e.value, keyboardType: const TextInputType.numberWithOptions(decimal: true), validator: _validNumber, decoration: deskInput(S.t('adm_price_field')))), IconButton(tooltip: S.t('adm_rename'), onPressed: () => _renameMaterial(e.key), icon: const Icon(Icons.edit_outlined)), IconButton(tooltip: S.t('adm_delete'), onPressed: () { setState(() { _materials.remove(e.key)?.dispose(); }); }, icon: const Icon(Icons.delete_outline, color: Ds.error))])))])),
+      Container(padding: const EdgeInsets.all(16), decoration: deskPanel(), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Row(children: [Expanded(child: Text(S.t('adm_materials'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: Ds.ink))), IconButton(onPressed: _addMaterial, icon: const Icon(Icons.add_circle_outline))]), const SizedBox(height: 8), if (_materials.isNotEmpty) Padding(padding: const EdgeInsets.only(bottom: 10), child: AdminSearchField(hint: S.t('adm_search_materials'), onChanged: (q) => setState(() => _query = q))), if (_materials.isEmpty) Text(S.t('adm_no_materials'), style: const TextStyle(color: Ds.muted)), if (_materials.isNotEmpty && !_materials.keys.any((k) => adminMatches(_query, [k]))) Text(S.t('adm_no_results'), style: const TextStyle(color: Ds.muted)), ..._materials.entries.map((e) => Visibility(key: ValueKey(e.key), visible: adminMatches(_query, [e.key]), maintainState: true, child: Padding(padding: const EdgeInsets.only(bottom: 8), child: Row(children: [Expanded(flex: 3, child: Text(e.key, style: const TextStyle(fontWeight: FontWeight.w700))), Expanded(flex: 3, child: TextFormField(controller: e.value, keyboardType: const TextInputType.numberWithOptions(decimal: true), validator: _validNumber, decoration: deskInput(S.t('adm_price_field')))), IconButton(tooltip: S.t('adm_rename'), onPressed: () => _renameMaterial(e.key), icon: const Icon(Icons.edit_outlined)), IconButton(tooltip: S.t('adm_delete'), onPressed: () { setState(() { _materials.remove(e.key)?.dispose(); }); }, icon: const Icon(Icons.delete_outline, color: Ds.error))]))))])),
       const SizedBox(height: 16), FilledButton(onPressed: _saving ? null : _save, child: Text(_saving ? S.t('adm_saving') : S.t('adm_save_changes'))),
     ])),);
   }

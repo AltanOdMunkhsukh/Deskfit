@@ -10,9 +10,16 @@ import '../../providers/locale_provider.dart';
 import '../../utils/order_status.dart';
 import 'package:flutter/services.dart';
 import '../../utils/geo.dart';
+import '../../widgets/admin_search_field.dart';
 
-class AdminOrdersScreen extends StatelessWidget {
+class AdminOrdersScreen extends StatefulWidget {
   const AdminOrdersScreen({super.key});
+  @override
+  State<AdminOrdersScreen> createState() => _AdminOrdersScreenState();
+}
+
+class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
+  String _query = '';
 
   static const _statuses = kOrderStatuses;
 
@@ -39,6 +46,20 @@ class AdminOrdersScreen extends StatelessWidget {
     return '${d.year}-${two(d.month)}-${two(d.day)} ${two(d.hour)}:${two(d.minute)}';
   }
 
+  bool _matches(Map<String, dynamic> order) {
+    final items = (order['items'] as List? ?? const []).whereType<Map>();
+    return adminMatches(_query, [
+      order['id'],
+      order['userId'],
+      order['address'],
+      statusLabel(order['status']),
+      order['status'],
+      money((order['total'] as num?) ?? 0),
+      _date(order['createdAt']),
+      ...items.map((i) => i['name']),
+    ]);
+  }
+
   @override
   Widget build(BuildContext context) {
     context.watch<LocaleProvider>();
@@ -50,9 +71,13 @@ class AdminOrdersScreen extends StatelessWidget {
         builder: (context, snapshot) {
           if (snapshot.hasError) return Center(child: Padding(padding: const EdgeInsets.all(20), child: Text(S.t('orders_load_error', {'e': '${snapshot.error}'}), style: const TextStyle(color: Ds.error))));
           if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
-          final orders = snapshot.data!;
-          if (orders.isEmpty) return Center(child: Text(S.t('adm_no_orders'), style: const TextStyle(color: Ds.muted)));
-          return ListView.builder(padding: const EdgeInsets.all(16), itemCount: orders.length, itemBuilder: (context, index) {
+          final all = snapshot.data!;
+          if (all.isEmpty) return Center(child: Text(S.t('adm_no_orders'), style: const TextStyle(color: Ds.muted)));
+          final orders = all.where(_matches).toList();
+          return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Padding(padding: const EdgeInsets.fromLTRB(16, 16, 16, 0), child: AdminSearchField(hint: S.t('adm_search_orders'), onChanged: (q) => setState(() => _query = q))),
+            if (_query.isNotEmpty) Padding(padding: const EdgeInsets.fromLTRB(16, 8, 16, 0), child: Text(orders.isEmpty ? S.t('adm_no_results') : S.t('adm_results', {'shown': orders.length, 'total': all.length}), style: const TextStyle(color: Ds.muted))),
+            Expanded(child: ListView.builder(padding: const EdgeInsets.all(16), itemCount: orders.length, itemBuilder: (context, index) {
             final order = orders[index];
             final id = '${order['id']}';
             final status = _statuses.contains(order['status']) ? order['status'] as String : 'new';
@@ -72,7 +97,8 @@ class AdminOrdersScreen extends StatelessWidget {
               const SizedBox(height: 8),
               Row(children: [Text(S.t('adm_status_label'), style: const TextStyle(fontWeight: FontWeight.w700)), const SizedBox(width: 12), Expanded(child: DropdownButtonFormField<String>(value: status, decoration: deskInput(''), items: _statuses.map((s) => DropdownMenuItem(value: s, child: Text(statusLabel(s)))).toList(), onChanged: (next) { if (next != null && next != status) _changeStatus(context, id, next); }))]),
             ]));
-          });
+          })),
+          ]);
         },
       ),
     );

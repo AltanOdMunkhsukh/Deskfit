@@ -1,15 +1,24 @@
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import '../../models/product.dart';
 import '../../providers/profile_provider.dart';
 import '../../services/product_service.dart';
+import '../../services/storage_service.dart';
+import '../../widgets/admin_search_field.dart';
 import '../../theme.dart';
 import '../../widgets/backdrop.dart';
 import '../../l10n/strings.dart';
 import '../../providers/locale_provider.dart';
 
-class AdminProductsScreen extends StatelessWidget {
+class AdminProductsScreen extends StatefulWidget {
   const AdminProductsScreen({super.key});
+  @override
+  State<AdminProductsScreen> createState() => _AdminProductsScreenState();
+}
+
+class _AdminProductsScreenState extends State<AdminProductsScreen> {
+  String _query = '';
 
   void _message(BuildContext context, String message) {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
@@ -69,10 +78,16 @@ class AdminProductsScreen extends StatelessWidget {
           if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
           final products = snapshot.data!;
           if (products.isEmpty) return Center(child: Column(mainAxisSize: MainAxisSize.min, children: [Text(S.t('adm_no_products')), const SizedBox(height: 12), FilledButton.icon(onPressed: () => _form(context), icon: const Icon(Icons.add), label: Text(S.t('adm_add_product')))]));
+          final shown = products.where((p) => adminMatches(_query, [p.name, p.material, p.description])).toList();
           return ListView(padding: const EdgeInsets.all(16), children: [
-            Align(alignment: Alignment.centerRight, child: FilledButton.icon(onPressed: () => _form(context), icon: const Icon(Icons.add), label: Text(S.t('adm_add')))),
+            Row(children: [
+              Expanded(child: AdminSearchField(hint: S.t('adm_search_products'), onChanged: (q) => setState(() => _query = q))),
+              const SizedBox(width: 12),
+              FilledButton.icon(onPressed: () => _form(context), icon: const Icon(Icons.add), label: Text(S.t('adm_add'))),
+            ]),
             const SizedBox(height: 12),
-            ...products.map((p) => Container(margin: const EdgeInsets.only(bottom: 10), padding: const EdgeInsets.all(14), decoration: deskPanel(), child: Row(children: [
+            if (_query.isNotEmpty) Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(shown.isEmpty ? S.t('adm_no_results') : S.t('adm_results', {'shown': shown.length, 'total': products.length}), style: const TextStyle(color: Ds.muted))),
+            ...shown.map((p) => Container(margin: const EdgeInsets.only(bottom: 10), padding: const EdgeInsets.all(14), decoration: deskPanel(), child: Row(children: [
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(p.name, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: Ds.ink)), const SizedBox(height: 4), Text('${p.widthCm} × ${p.depthCm} ${S.t('cm')} · ${p.material}', style: const TextStyle(color: Ds.muted)), Text(S.t('adm_stock_line', {'price': money(p.basePrice), 'n': p.stock}), style: const TextStyle(fontWeight: FontWeight.w700))])),
               IconButton(tooltip: S.t('adm_edit'), onPressed: () => _form(context, product: p), icon: const Icon(Icons.edit_outlined)),
               IconButton(tooltip: S.t('adm_delete'), onPressed: () => _delete(context, p), icon: const Icon(Icons.delete_outline, color: Ds.error)),
@@ -112,10 +127,97 @@ class _ProductFormDialogState extends State<_ProductFormDialog> {
       'images': TextEditingController(text: p?.imageUrls.join('\n') ?? ''),
       'stock': TextEditingController(text: p?.stock.toString() ?? '0'),
     };
+    _c['images']!.addListener(_onImagesChanged);
+  }
+
+  bool _uploading = false;
+
+  void _onImagesChanged() => setState(() {});
+
+  List<String> get _imageUrls => _c['images']!.text.split('\n').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
+
+  void _setImageUrls(List<String> urls) => _c['images']!.text = urls.join('\n');
+
+  void _toast(String message) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+
+  Future<void> _pickAndUpload() async {
+    final List<XFile> files;
+    try {
+      files = await ImagePicker().pickMultiImage(maxWidth: 2000, imageQuality: 85);
+    } catch (e) {
+      _toast(S.t('adm_upload_failed', {'e': e}));
+      return;
+    }
+    if (files.isEmpty || !mounted) return;
+    setState(() => _uploading = true);
+    final storage = StorageService();
+    for (final file in files) {
+      try {
+        final bytes = await file.readAsBytes();
+        if (bytes.length > StorageService.maxImageBytes) {
+          if (mounted) _toast(S.t('adm_upload_too_big', {'name': file.name}));
+          continue;
+        }
+        final url = await storage.uploadProductImage(bytes, file.name, contentType: file.mimeType);
+        if (!mounted) return;
+        _setImageUrls([..._imageUrls, url]);
+      } catch (e) {
+        if (mounted) _toast(S.t('adm_upload_failed', {'e': e}));
+      }
+    }
+    if (mounted) setState(() => _uploading = false);
+  }
+
+  Widget _photos() {
+    final urls = _imageUrls;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        if (urls.isNotEmpty)
+          SizedBox(
+            height: 84,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: urls.length,
+              separatorBuilder: (_, __) => const SizedBox(width: 8),
+              itemBuilder: (context, i) => Stack(children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(10),
+                  child: Image.network(urls[i], width: 84, height: 84, fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) => Container(width: 84, height: 84, color: Ds.muted.withValues(alpha: 0.15), child: const Icon(Icons.broken_image_outlined, color: Ds.muted))),
+                ),
+                Positioned(
+                  top: 2,
+                  right: 2,
+                  child: Material(
+                    color: Colors.black54,
+                    shape: const CircleBorder(),
+                    child: InkWell(
+                      customBorder: const CircleBorder(),
+                      onTap: _uploading ? null : () => _setImageUrls([...urls]..removeAt(i)),
+                      child: Padding(padding: const EdgeInsets.all(3), child: Tooltip(message: S.t('remove'), child: const Icon(Icons.close, size: 16, color: Colors.white))),
+                    ),
+                  ),
+                ),
+              ]),
+            ),
+          ),
+        const SizedBox(height: 8),
+        Row(children: [
+          OutlinedButton.icon(
+            onPressed: _uploading || _saving ? null : _pickAndUpload,
+            icon: _uploading ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.add_photo_alternate_outlined),
+            label: Text(_uploading ? S.t('adm_uploading') : S.t('adm_upload_photos')),
+          ),
+          const SizedBox(width: 10),
+          Expanded(child: Text(S.t('adm_photos_hint'), style: const TextStyle(fontSize: 12, color: Ds.muted))),
+        ]),
+      ]),
+    );
   }
 
   @override
-  void dispose() { for (final c in _c.values) { c.dispose(); } super.dispose(); }
+  void dispose() { _c['images']!.removeListener(_onImagesChanged); for (final c in _c.values) { c.dispose(); } super.dispose(); }
 
   String? _required(String? v) => v == null || v.trim().isEmpty ? S.t('adm_required') : null;
   String? _number(String? v, {bool integer = false}) {
@@ -125,19 +227,20 @@ class _ProductFormDialogState extends State<_ProductFormDialog> {
     return null;
   }
 
-  Widget _field(String key, String label, {int lines = 1, bool numeric = false, bool integer = false}) => Padding(
+  Widget _field(String key, String label, {int lines = 1, bool numeric = false, bool integer = false, bool optional = false}) => Padding(
     padding: const EdgeInsets.only(bottom: 10),
-    child: TextFormField(controller: _c[key], maxLines: lines, keyboardType: numeric ? const TextInputType.numberWithOptions(decimal: true) : TextInputType.text, decoration: deskInput(label), validator: numeric ? (v) => _number(v, integer: integer) : _required),
+    child: TextFormField(controller: _c[key], maxLines: lines, keyboardType: numeric ? const TextInputType.numberWithOptions(decimal: true) : TextInputType.text, decoration: deskInput(label), validator: numeric ? (v) => _number(v, integer: integer) : (optional ? null : _required)),
   );
 
   void _submit() {
+    if (_uploading) return;
     if (!_formKey.currentState!.validate()) return;
     final width = double.parse(_c['width']!.text.trim());
     final depth = double.parse(_c['depth']!.text.trim());
     final minH = double.parse(_c['minHeight']!.text.trim());
     final maxH = double.parse(_c['maxHeight']!.text.trim());
     if (maxH < minH) { ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(S.t('adm_max_lt_min')))); return; }
-    final urls = _c['images']!.text.split('\n').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
+    final urls = _imageUrls;
     final p = Product(id: widget.product?.id ?? '', name: _c['name']!.text.trim(), description: _c['description']!.text.trim(), widthCm: width, depthCm: depth, minHeightCm: minH, maxHeightCm: maxH, material: _c['material']!.text.trim(), basePrice: double.parse(_c['price']!.text.trim()), imageUrls: urls, stock: int.parse(_c['stock']!.text.trim()));
     Navigator.pop(context, p);
   }
@@ -150,8 +253,9 @@ class _ProductFormDialogState extends State<_ProductFormDialog> {
       _field('width', S.t('f_width'), numeric: true), _field('depth', S.t('f_depth'), numeric: true),
       _field('minHeight', S.t('f_min_h'), numeric: true), _field('maxHeight', S.t('f_max_h'), numeric: true),
       _field('material', S.t('f_material')), _field('price', S.t('adm_price_field'), numeric: true), _field('stock', S.t('f_stock'), numeric: true, integer: true),
-      _field('images', S.t('f_images'), lines: 4),
+      _photos(),
+      _field('images', S.t('f_images'), lines: 3, optional: true),
     ])))),
-    actions: [TextButton(onPressed: _saving ? null : () => Navigator.pop(context), child: Text(S.t('adm_cancel'))), FilledButton(onPressed: _saving ? null : _submit, child: Text(S.t('adm_save')))],
+    actions: [TextButton(onPressed: _saving ? null : () => Navigator.pop(context), child: Text(S.t('adm_cancel'))), FilledButton(onPressed: _saving || _uploading ? null : _submit, child: Text(S.t('adm_save')))],
   );
 }
